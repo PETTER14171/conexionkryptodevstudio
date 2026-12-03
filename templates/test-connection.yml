@@ -1,0 +1,59 @@
+name: Test HostGator SSH Connection
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  test-connection:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Test SSH connection
+        shell: bash
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_PASSPHRASE: ${{ secrets.SSH_PASSPHRASE }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          umask 077
+          for name in SSH_HOST SSH_PORT SSH_USER SSH_PRIVATE_KEY SSH_PASSPHRASE SSH_KNOWN_HOSTS; do
+            if [[ -z "${!name}" ]]; then
+              echo "Missing required secret: $name" >&2
+              exit 1
+            fi
+          done
+          SSH_TMP=$(mktemp -d)
+          export SSH_TMP
+          eval "$(ssh-agent -s)"
+          trap 'ssh-agent -k >/dev/null 2>&1 || true; rm -rf "$SSH_TMP"' EXIT
+
+          printf '%s\n' "$SSH_PRIVATE_KEY" | tr -d '\r' > "$SSH_TMP/key"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" | tr -d '\r' > "$SSH_TMP/known_hosts"
+          cat > "$SSH_TMP/askpass" <<'EOF'
+          #!/bin/sh
+          printf '%s\n' "$SSH_PASSPHRASE"
+          EOF
+          chmod 700 "$SSH_TMP/askpass"
+          SSH_ASKPASS="$SSH_TMP/askpass" SSH_ASKPASS_REQUIRE=force \
+            ssh-add "$SSH_TMP/key" </dev/null
+          unset SSH_PRIVATE_KEY SSH_PASSPHRASE
+          rm -f "$SSH_TMP/key" "$SSH_TMP/askpass"
+
+          cat > "$SSH_TMP/ssh-wrapper" <<'EOF'
+          #!/bin/sh
+          exec ssh -p "$SSH_PORT" -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes -o ConnectTimeout=20 \
+            -o UserKnownHostsFile="$SSH_TMP/known_hosts" \
+            -o GlobalKnownHostsFile=/dev/null "$@"
+          EOF
+          chmod 700 "$SSH_TMP/ssh-wrapper"
+          remote="$SSH_USER@$SSH_HOST"
+
+          "$SSH_TMP/ssh-wrapper" "$remote" 'echo "SSH CONNECTION SUCCESSFUL" && whoami && hostname && pwd && php -v && rsync --version'

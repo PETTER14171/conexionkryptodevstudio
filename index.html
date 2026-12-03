@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="es-MX" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Manual de despliegue PHP desde Visual Studio Code a GitHub y HostGator mediante CI/CD.">
+<meta name="color-scheme" content="light dark">
+<title>Manual CI/CD | KryptoDevStudio</title>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/app.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#contenido">Ir al contenido</a>
+<header class="topbar">
+  <a href="#inicio" class="brand"><span class="mark" aria-hidden="true">&lt;/&gt;</span><span>KryptoDevStudio<small>DOCUMENTACIÓN TÉCNICA</small></span></a>
+  <div class="top-actions"><a class="readme-link" href="README.md">README.md</a><button id="theme" type="button" aria-label="Cambiar tema" title="Cambiar tema">Tema oscuro</button><button id="menu" type="button" aria-controls="sidebar" aria-expanded="false">Índice</button></div>
+</header>
+<div class="layout" id="inicio">
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-content"><p class="side-label">GUÍA DE IMPLEMENTACIÓN</p><label class="search-label" for="search">Buscar en el manual</label><input id="search" type="search" placeholder="Ej. SSH, caché, MySQL" autocomplete="off"><p id="search-status" role="status" aria-live="polite"></p><nav id="nav" aria-label="Capítulos"><a href="#cap-01"><span>01</span>Mapa de la arquitectura</a>
+<a href="#cap-02"><span>02</span>Preparar el proyecto local</a>
+<a href="#cap-03"><span>03</span>Crear el repositorio privado</a>
+<a href="#cap-04"><span>04</span>Habilitar SSH en HostGator</a>
+<a href="#cap-05"><span>05</span>Autenticación con claves ED25519</a>
+<a href="#cap-06"><span>06</span>Crear los Secrets de GitHub</a>
+<a href="#cap-07"><span>07</span>Configurar dominio y PHP en cPanel</a>
+<a href="#cap-08"><span>08</span>MySQL y configuración de producción</a>
+<a href="#cap-09"><span>09</span>Preparar el workflow de despliegue</a>
+<a href="#cap-10"><span>10</span>Simular, publicar y verificar</a>
+<a href="#cap-11"><span>11</span>Actualizar una página existente</a>
+<a href="#cap-12"><span>12</span>Solución de problemas frecuentes</a>
+<a href="#cap-13"><span>13</span>Automatización y recuperación</a>
+<a href="#cap-14"><span>14</span>Publicar este manual en GitHub Pages</a>
+<a href="#cap-15"><span>15</span>Referencias y alcance</a></nav><div class="side-note">v1.0 · Diciembre 2026<br>Guía independiente del hosting.</div></div>
+</aside>
+<main id="contenido">
+<div class="hero"><div class="kicker">MANUAL DE OPERACIONES / 01</div><h1>Del código<br> a producción<span>.</span></h1><p class="hero-deck">Conecta tu entorno local con GitHub y HostGator mediante un flujo seguro y repetible.</p><div class="tags"><span>PHP</span><span>Git</span><span>GitHub Actions</span><span>SSH + rsync</span><span>cPanel</span></div><div class="hero-links"><a class="primary" href="#cap-02">Empezar la guía</a><a href="#cap-11">Actualizar un proyecto →</a></div></div>
+<div class="intro"><p>Guía práctica para conectar Visual Studio Code, GitHub y HostGator mediante Git, GitHub Actions, SSH y rsync. Basada en el proceso realizado con Invitación Jalisco y la arquitectura PHP de TemplateWeb.</p>
+<p><strong>Versión 1.0 · Diciembre de 2026 · Windows + PHP + Vite + cPanel</strong></p>
+<blockquote>
+<p>Este manual está diseñado para un repositorio de documentación independiente y publicable. Todos los dominios, usuarios y rutas operativas son ejemplos: sustitúyelos en tu repositorio privado. No publiques credenciales, huellas sin verificar, archivos <code>.env</code> reales ni datos de invitados.</p>
+</blockquote>
+</div>
+<section class="quicklinks" aria-label="Archivos y accesos rápidos"><h2>Recursos de trabajo</h2><div class="quick-grid"><a href="templates/test-connection.yml" download><small>01 / SSH</small><strong>test-connection.yml</strong><span>Comprobar conectividad ↓</span></a><a href="templates/deploy.yml" download><small>02 / CI/CD</small><strong>deploy.yml</strong><span>Simular y publicar ↓</span></a><a href="templates/env.production.example" download><small>03 / CONFIG</small><strong>env.production.example</strong><span>Configurar producción ↓</span></a></div></section>
+<section class="checklist" aria-labelledby="check-title"><div class="check-head"><h2 id="check-title">Checklist de implementación</h2><span id="progress-count">0 / 8</span></div><progress id="progress" max="8" value="0"></progress><div class="check-grid"><label><input type="checkbox" data-check="0"><span>Proyecto local y lockfiles</span></label><label><input type="checkbox" data-check="1"><span>Repositorio privado</span></label><label><input type="checkbox" data-check="2"><span>SSH y clave autorizada</span></label><label><input type="checkbox" data-check="3"><span>Secrets y prueba de Actions</span></label><label><input type="checkbox" data-check="4"><span>DocumentRoot y HTTPS</span></label><label><input type="checkbox" data-check="5"><span>MySQL y .env privado</span></label><label><input type="checkbox" data-check="6"><span>Simulación y respaldo</span></label><label><input type="checkbox" data-check="7"><span>Publicación y pruebas</span></label></div><div class="check-foot"><small>Avance guardado únicamente en este navegador.</small><button id="reset-checks" type="button">Reiniciar</button></div></section>
+<p id="no-results" hidden>No se encontraron capítulos. Prueba otra palabra.</p>
+<section class="chapter" id="cap-01"><div class="chapter-heading"><span class="chapter-number">01</span><h2>Mapa de la arquitectura</h2></div><p><img src="assets/flujo.svg" alt="Flujo de desarrollo y despliegue: VS Code, GitHub, GitHub Actions y HostGator" /></p>
+<table>
+<thead>
+<tr>
+  <th>Componente</th>
+  <th>Responsabilidad</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>VS Code / Windows</td>
+  <td>Editar PHP, Sass y JavaScript; probar localmente</td>
+</tr>
+<tr>
+  <td>Git / GitHub</td>
+  <td>Versionar el código en un repositorio privado</td>
+</tr>
+<tr>
+  <td>GitHub Actions</td>
+  <td>Instalar dependencias, compilar y validar</td>
+</tr>
+<tr>
+  <td>SSH + rsync</td>
+  <td>Autenticar y transferir archivos al hosting</td>
+</tr>
+<tr>
+  <td>HostGator / cPanel</td>
+  <td>Servir la aplicación PHP y administrar MySQL</td>
+</tr>
+<tr>
+  <td>GitHub Pages</td>
+  <td>Publicar este manual estático, no ejecutar la aplicación PHP</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Caso piloto:</strong> se habilitó Jailed Shell en Plan Negocios, se comprobó PHP CLI 8.3, Git y rsync, se autorizó una clave ED25519 y se ejecutó un despliegue manual exitoso. Composer, Node y npm no estaban en el PATH remoto. Por eso se ejecutan en GitHub Actions. La versión PHP web debe verificarse por subdominio; el acceso de Actions debe probarse para cada alojamiento. No se da por completada una auditoría de seguridad ni la automatización por push.</p>
+</section>
+<section class="chapter" id="cap-02"><div class="chapter-heading"><span class="chapter-number">02</span><h2>Preparar el proyecto local</h2></div><p><strong>Requisitos:</strong> Git, PHP 8.2+ (para el piloto), Composer 2, Node.js 22, npm, VS Code y MySQL para pruebas completas. Abre PowerShell en la raíz del proyecto.</p>
+<pre><code class="language-powershell">php -v
+composer --version
+git --version
+node --version
+npm --version
+</code></pre>
+<p>Si estás instalando por primera vez:</p>
+<pre><code class="language-powershell">composer install
+npm install
+Copy-Item .env.example .env
+npm run build
+</code></pre>
+<p>Configura el <code>.env</code> local y crea la base local. Si los lockfiles ya existen, usa <code>npm ci</code> en lugar de <code>npm install</code>. Conserva <code>composer.lock</code> y <code>package-lock.json</code> en Git. No sobrescribas un <code>.env</code> existente.</p>
+<p>Para trabajar con recursos compilados, establece <code>VITE_DEV=false</code> y <code>APP_URL=http://localhost:8000</code>. Abre dos terminales:</p>
+<pre><code class="language-powershell"># Terminal 1: servidor PHP
+php -S localhost:8000 -t public
+</code></pre>
+<pre><code class="language-powershell"># Terminal 2: compilación continua (script del template)
+npm run watch
+</code></pre>
+<p>Abre http://localhost:8000. Esta configuración sirve CSS y JS desde PHP. No expongas el servidor de desarrollo a Internet. El modo <code>npm run dev</code> necesita que el navegador pueda acceder a Vite y que su origen esté permitido; para el piloto usamos watch.</p>
+</section>
+<section class="chapter" id="cap-03"><div class="chapter-heading"><span class="chapter-number">03</span><h2>Crear el repositorio privado</h2></div><p>En GitHub crea un repositorio <strong>Private</strong>, vacío, para la aplicación PHP. No lo confundas con el repositorio de este manual.</p>
+<p>Copia las reglas de <a href="templates/gitignore.example">gitignore.example</a> y <a href="templates/gitattributes.example">gitattributes.example</a> a <code>.gitignore</code> y <code>.gitattributes</code> respectivamente. El segundo normaliza el código a LF, útil entre Windows y Linux.</p>
+<pre><code class="language-powershell"># Solo si todavía no existe un repositorio local
+git init -b main
+git add .
+git status
+git diff --cached --name-only
+</code></pre>
+<p>Confirma que no estén <code>.env</code>, <code>vendor/</code>, <code>node_modules/</code>, <code>public/assets/</code>, claves, registros de asistencia o respaldos privados. Un <code>.gitignore</code> no elimina archivos ya versionados: si detectas un secreto, detente, retíralo del índice y del historial según corresponda, y revócalo o rótalo.</p>
+<pre><code class="language-powershell">git commit -m &quot;feat: version inicial&quot;
+git remote add origin https://github.com/TU_USUARIO/TU_PROYECTO.git
+git push -u origin main
+</code></pre>
+<p>Si ya existe <code>origin</code>, revisa <code>git remote -v</code> antes de cambiarlo. Para conocer el estado posterior:</p>
+<pre><code class="language-powershell">git status
+git log -1 --oneline
+</code></pre>
+</section>
+<section class="chapter" id="cap-04"><div class="chapter-heading"><span class="chapter-number">04</span><h2>Habilitar SSH en HostGator</h2></div><p>En el portal del cliente, contacta al departamento de Hospedaje y solicita Shell Access. Para el Plan Negocios se confirmó Jailed Shell, sin permisos ROOT y puerto 2222. No hace falta contratar un VPS para este caso.</p>
+<p>Mensaje sugerido: «Solicito habilitar SSH y SFTP para mi cuenta de hospedaje. Quiero desplegar aplicaciones PHP desde GitHub Actions. ¿Me confirman hostname, puerto, usuario y huella ED25519 del servidor, y las opciones de DocumentRoot?»</p>
+<p>Desde PowerShell, sustituye usuario y host por los datos de cPanel:</p>
+<pre><code class="language-powershell">ssh -p 2222 USUARIO_CPANEL@HOST_SERVIDOR
+</code></pre>
+<p>En la primera conexión compara la huella SHA256 mostrada con la que obtengas de HostGator por un canal confiable. Acepta solo si coincide. Introduce la contraseña de cPanel cuando se solicite; no aparecen caracteres en pantalla. No desactives <code>StrictHostKeyChecking</code> para solucionar un error de identidad.</p>
+<p>Una vez dentro del servidor, ejecuta este diagnóstico de solo lectura:</p>
+<pre><code class="language-bash">whoami
+hostname
+pwd
+id
+php -v
+composer --version
+git --version
+node --version
+npm --version
+rsync --version | head -n 1
+php -m
+ls -d /opt/cpanel/ea-php*/root/usr/bin/php 2&gt;/dev/null
+</code></pre>
+<p>Comprueba <code>PDO</code>, <code>pdo_mysql</code> y las extensiones que declare tu aplicación. Un <code>command not found</code> en Composer, Node o npm no impide el despliegue si se compila fuera del servidor. Usa <code>exit</code> para volver a Windows.</p>
+</section>
+<section class="chapter" id="cap-05"><div class="chapter-heading"><span class="chapter-number">05</span><h2>Autenticación con claves ED25519</h2></div><p><img src="assets/ssh.svg" alt="Distribución de clave pública, clave privada, passphrase y known_hosts" /></p>
+<p>Genera un par exclusivo para el proyecto, fuera de la carpeta del repositorio. No sobrescribas un par existente.</p>
+<pre><code class="language-powershell">ssh-keygen -t ed25519 -C &quot;mi-proyecto-deploy&quot; -f &quot;$env:USERPROFILE\.ssh\mi-proyecto-deploy&quot;
+</code></pre>
+<p>Elige una passphrase larga y aleatoria (por ejemplo, seis palabras elegidas al azar mediante un gestor de contraseñas). No reutilices tu contraseña de cPanel. Guarda la frase de forma segura.</p>
+<pre><code class="language-powershell">Get-Content &quot;$env:USERPROFILE\.ssh\mi-proyecto-deploy.pub&quot; | Set-Clipboard
+</code></pre>
+<p>En cPanel: <strong>Seguridad → Acceso a SSH → Administrar claves SSH → Importar clave</strong>. Pega únicamente el archivo <code>.pub</code> en el campo público y deja los campos de clave privada y passphrase vacíos. Después entra en Administrar → Autorizar.</p>
+<pre><code class="language-powershell">ssh -i &quot;$env:USERPROFILE\.ssh\mi-proyecto-deploy&quot; -o IdentitiesOnly=yes -o PasswordAuthentication=no -o KbdInteractiveAuthentication=no -p 2222 USUARIO_CPANEL@HOST_SERVIDOR
+</code></pre>
+<p>Si solicita la passphrase y accedes, la autenticación por clave funciona. Una clave distinta por proyecto facilita revocarla, pero no aísla aplicaciones que comparten la misma cuenta de cPanel.</p>
+</section>
+<section class="chapter" id="cap-06"><div class="chapter-heading"><span class="chapter-number">06</span><h2>Crear los Secrets de GitHub</h2></div><p>En el repositorio privado: <strong>Settings → Secrets and variables → Actions → New repository secret</strong>. Crea seis entradas separadas. Usa el mismo hostname o IP en todas las pruebas.</p>
+<table>
+<thead>
+<tr>
+  <th>Name</th>
+  <th>Secret (valor)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td><code>SSH_HOST</code></td>
+  <td>Host o IP confirmada de tu servidor</td>
+</tr>
+<tr>
+  <td><code>SSH_PORT</code></td>
+  <td><code>2222</code> para el plan compartido del piloto</td>
+</tr>
+<tr>
+  <td><code>SSH_USER</code></td>
+  <td>Usuario de cPanel</td>
+</tr>
+<tr>
+  <td><code>SSH_PRIVATE_KEY</code></td>
+  <td>Contenido completo de la clave privada, BEGIN a END</td>
+</tr>
+<tr>
+  <td><code>SSH_PASSPHRASE</code></td>
+  <td>Frase que protege la clave privada</td>
+</tr>
+<tr>
+  <td><code>SSH_KNOWN_HOSTS</code></td>
+  <td>Entrada completa de la clave pública del servidor verificada</td>
+</tr>
+</tbody>
+</table>
+<p>Copia la clave privada directamente al portapapeles, sin imprimirla:</p>
+<pre><code class="language-powershell">Get-Content &quot;$env:USERPROFILE\.ssh\mi-proyecto-deploy&quot; -Raw | Set-Clipboard
+</code></pre>
+<p>Pégala solo en <code>SSH_PRIVATE_KEY</code> y limpia el portapapeles después. Para <code>SSH_KNOWN_HOSTS</code>, sustituye <code>HOST_SERVIDOR</code> por el mismo valor de <code>SSH_HOST</code>:</p>
+<pre><code class="language-powershell">ssh-keygen -F &quot;[HOST_SERVIDOR]:2222&quot; -f &quot;$env:USERPROFILE\.ssh\known_hosts&quot; |
+  Where-Object { $_ -and $_ -notmatch '^#' } |
+  Set-Clipboard
+</code></pre>
+<p>Usa esta entrada únicamente tras verificar independientemente su huella; <code>known_hosts</code> no demuestra por sí solo la identidad. Si cambias host o puerto, revisa la entrada. Protege GitHub con 2FA y restringe quién puede editar workflows. La passphrase y la clave juntas permiten autenticarse; no las guardes en archivos del repositorio.</p>
+<p><strong>Prueba remota:</strong> descarga <a href="templates/test-connection.yml">test-connection.yml</a>, colócalo en <code>.github/workflows/</code> del repositorio privado y súbelo con Git. En Actions → Test HostGator SSH Connection → Run workflow → main. Debe aparecer <code>SSH CONNECTION SUCCESSFUL</code>. La prueba no publica archivos. Un primer éxito no garantiza que futuras conexiones no puedan ser bloqueadas por el proveedor.</p>
+</section>
+<section class="chapter" id="cap-07"><div class="chapter-heading"><span class="chapter-number">07</span><h2>Configurar dominio y PHP en cPanel</h2></div><p><img src="assets/directorios.svg" alt="Separación de la raíz privada del proyecto y su directorio público" /></p>
+<p>En Dominios → Crear un dominio, selecciona Registered Domain. Ejemplo: <code>app.example.com</code>. Desmarca <strong>Share document root</strong>. En Document Root escribe <code>proyectos/mi-proyecto/public</code> si el formulario parte de tu directorio HOME.</p>
+<p>El piloto permitió una raíz fuera de <code>public_html</code>. La ruta absoluta será similar a <code>/home4/USUARIO_CPANEL/proyectos/mi-proyecto/public</code>; confirma el HOME con <code>pwd</code> y la ruta final con cPanel. Si el plan no lo permite, mantén el código privado fuera de <code>public_html</code> y adapta el punto de entrada y el workflow antes de desplegar. No pongas toda la aplicación en una carpeta pública.</p>
+<p>En MultiPHP Manager o el selector disponible, asigna PHP 8.3 al subdominio (versión elegida para este ejemplo). Verifica extensiones, DNS y certificado en SSL/TLS Status; ejecuta AutoSSL si está disponible. Activa Force HTTPS Redirect después de confirmar que HTTPS funciona.</p>
+</section>
+<section class="chapter" id="cap-08"><div class="chapter-heading"><span class="chapter-number">08</span><h2>MySQL y configuración de producción</h2></div><p>En cPanel → Database Wizard, crea una base y un usuario exclusivo con contraseña aleatoria. Asigna los privilegios de aplicación necesarios. Para el piloto bastaban SELECT, INSERT y UPDATE. Importa las tablas como administrador desde phpMyAdmin, seleccionando la base con prefijo de cPanel. No ejecutes <code>CREATE DATABASE</code> ni <code>USE</code> del SQL local sin adaptarlos. No abras Remote Database Access si PHP y MySQL están en el mismo hosting.</p>
+<p>Ejemplo de tabla del piloto (no ejecuta migraciones automáticamente):</p>
+<pre><code class="language-sql">CREATE TABLE IF NOT EXISTS responses (
+  token_hash CHAR(64) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY,
+  attendance ENUM('yes','maybe','no') NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+</code></pre>
+<p>En Administrador de archivos → Configuración → Mostrar archivos ocultos, crea <code>.env</code> <strong>al lado de <code>public/</code>, no dentro</strong>. Descarga <a href="templates/env.production.example">env.production.example</a> como referencia. Sustituye los valores en el servidor; la contraseña real de MySQL va entre comillas simples si no contiene una comilla simple. Consulta el formato de phpdotenv si tu valor requiere escapes.</p>
+<pre><code class="language-dotenv">APP_ENV=production
+APP_DEBUG=false
+APP_URL=https://app.example.com
+VITE_DEV=false
+DB_HOST=localhost
+DB_PORT=3306
+DB_DATABASE=USUARIO_mi_base
+DB_USERNAME=USUARIO_mi_usuario
+DB_PASSWORD='REEMPLAZAR_EN_EL_SERVIDOR'
+DB_CHARSET=utf8mb4
+ADMIN_PASSWORD_HASH='REEMPLAZAR_CON_HASH'
+</code></pre>
+<p>Para el piloto, la contraseña administrativa es distinta a la de MySQL y la passphrase SSH. Genera su hash en la terminal local con <code>php tools/hash-password.php</code> (la entrada del script original es visible; úsalo en privado) y copia el hash entre comillas simples. En <code>/admin</code> se escribe la contraseña original, no el hash.</p>
+<p>Desde SSH, ajusta y comprueba permisos sin imprimir el contenido:</p>
+<pre><code class="language-bash">cd ~/proyectos/mi-proyecto
+chmod 600 .env
+ls -l .env
+test -r .env &amp;&amp; echo 'Archivo legible'
+</code></pre>
+<p>Comprueba también que PHP web pueda leerlo. Evita permisos 777. Los datos reales permanecen en HostGator y nunca pasan por Pages ni Git.</p>
+</section>
+<section class="chapter" id="cap-09"><div class="chapter-heading"><span class="chapter-number">09</span><h2>Preparar el workflow de despliegue</h2></div><p>Descarga <a href="templates/deploy.yml">deploy.yml</a>. Copia el archivo a <code>.github/workflows/deploy.yml</code> <strong>del proyecto PHP privado</strong>, no al repositorio de documentación. En los ejemplos se mantienen los nombres del piloto para las comprobaciones específicas: adapta la consulta <code>responses</code>, el endpoint <code>/admin</code>, los assets y rutas si reutilizas el workflow en otro proyecto. Sustituye <code>DEPLOY_PATH</code> y <code>SITE_URL</code> con los valores confirmados por cPanel. Selecciona la versión PHP del sitio y alinea la del runner.</p>
+<pre><code class="language-text">mi-proyecto/
+├── .github/workflows/
+│   ├── test-connection.yml
+│   └── deploy.yml
+├── app/  config/  core/  routes/
+├── resources/views/  resources/scss/  resources/js/
+├── public/
+│   ├── index.php  .htaccess
+│   ├── assets/      # generados por Vite (ignorados por Git)
+│   ├── img/         # imágenes estáticas versionadas
+│   └── uploads/     # persistente, no se despliega
+├── storage/  vendor/  .env
+└── composer.json  composer.lock  package.json  package-lock.json
+</code></pre>
+<p>El workflow de referencia instala dependencias con Composer, verifica sintaxis PHP, ejecuta <code>npm ci</code> y <code>npm run build</code>, prepara una lista explícita de archivos y transfiere con rsync. <code>public/img/</code> se incluye si existe. No sube <code>.env</code>, logs, cache, uploads, <code>.git</code> ni <code>node_modules</code>. No usa <code>--delete</code>; archivos obsoletos pueden permanecer. No ejecuta migraciones SQL. Las acciones se referencian por etiquetas de versión, no SHA: antes de usarlo como estándar de producción, revisa y fija SHA inmutables de fuentes confiables.</p>
+<pre><code class="language-powershell">git add .github/workflows/
+git commit -m &quot;ci: preparar despliegue&quot;
+git push
+</code></pre>
+</section>
+<section class="chapter" id="cap-10"><div class="chapter-heading"><span class="chapter-number">10</span><h2>Simular, publicar y verificar</h2></div><p><img src="assets/despliegue.svg" alt="Ciclo de despliegue manual: simulación, aprobación, publicación, verificación" /></p>
+<ol>
+<li>En GitHub Actions selecciona el workflow de despliegue y <strong>Run workflow</strong>; elige <code>main</code>.</li>
+<li>Deja <code>dry_run</code> marcado. Verifica el log: <code>DRY RUN SUCCESSFUL</code>. No debe ejecutarse el paso de endpoints públicos.</li>
+<li>Revisa los archivos previstos y el destino. Respalda los archivos de la aplicación y exporta la base en phpMyAdmin a una ubicación privada antes de publicar; comprueba el respaldo.</li>
+<li>Inicia una <strong>nueva</strong> ejecución y desmarca <code>dry_run</code>. Busca <code>PHP AND MYSQL CHECK SUCCESSFUL</code> y <code>DEPLOYMENT CHECKS SUCCESSFUL</code>.</li>
+<li>Comprueba manualmente el sitio HTTPS y <code>/admin</code>; revisa CSS, JS, imagen, móvil, envío y modificación de respuestas, estadísticas y cierre de sesión. Si pruebas registros, elimina únicamente los de prueba de forma controlada.</li>
+<li>Comprueba que <code>/.env</code>, <code>/.git/config</code>, <code>/config/database.php</code> y <code>/vendor/autoload.php</code> no expongan archivos (esperado 403/404). Un HTTP 200 de la página principal no demuestra que la autenticación sea segura.</li>
+</ol>
+<p>El primer despliegue del piloto se confirmó visible en producción. Las pruebas completas, la recuperación y el despliegue automático son actividades adicionales. La simulación no garantiza permisos de escritura ni éxito de las comprobaciones posteriores.</p>
+</section>
+<section class="chapter" id="cap-11"><div class="chapter-heading"><span class="chapter-number">11</span><h2>Actualizar una página existente</h2></div><p><strong>Rutina diaria:</strong> modifica archivos fuente en VS Code, ejecuta pruebas locales y sube el código.</p>
+<pre><code class="language-powershell">git status
+git add resources/ public/img/ .github/workflows/
+git diff --cached --name-only
+git commit -m &quot;feat: actualizar diseno&quot;
+git push
+</code></pre>
+<p>Ajusta la lista de <code>git add</code> a las carpetas que realmente cambiaste. En Actions inicia <strong>Run workflow</strong>, rama <code>main</code>, simulación marcada primero si hay cambios importantes; luego nueva ejecución sin simulación. Comprueba el sitio. <strong>Re-run jobs repite el SHA original</strong>, por lo que no incorpora commits nuevos.</p>
+<p>Si solo cambias configuración como fecha u hora, edita el <code>.env</code> en HostGator; no requiere desplegar código. Los cambios de estructura SQL requieren una migración separada y respaldo. Para cambios CSS/JS no edites <code>public/assets/</code>: son artefactos generados.</p>
+</section>
+<section class="chapter" id="cap-12"><div class="chapter-heading"><span class="chapter-number">12</span><h2>Solución de problemas frecuentes</h2></div><table>
+<thead>
+<tr>
+  <th>Síntoma</th>
+  <th>Qué revisar</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td><code>php.exe</code> bloqueado por Device Guard</td>
+  <td>Revisar Code Integrity 3077, firma y origen oficial de PHP; no desactivar protección sin evaluar el impacto.</td>
+</tr>
+<tr>
+  <td><code>LF will be replaced by CRLF</code></td>
+  <td>Advertencia, no error. Añadir <code>.gitattributes</code> y normalizar.</td>
+</tr>
+<tr>
+  <td><code>main -&gt; main (fetch first)</code></td>
+  <td>Integrar cambios remotos; no usar push forzado.</td>
+</tr>
+<tr>
+  <td><code>Permission denied (publickey)</code></td>
+  <td>Clave pública autorizada, usuario, clave privada y passphrase correctos.</td>
+</tr>
+<tr>
+  <td><code>Host key verification failed</code></td>
+  <td>Comparar nueva huella con soporte; revisar <code>SSH_KNOWN_HOSTS</code>.</td>
+</tr>
+<tr>
+  <td><code>cp: cannot stat 'public/img'</code></td>
+  <td>Confirmar ruta, que Git la versiona y que ejecutas un workflow nuevo.</td>
+</tr>
+<tr>
+  <td>Imagen 404</td>
+  <td><code>resources/img/</code> no es público; usar <code>public/img/</code> o pipeline de imágenes.</td>
+</tr>
+<tr>
+  <td>Imagen enorme o estilos viejos</td>
+  <td>Verificar la clase y el CSS en Network; probar URL versionada.</td>
+</tr>
+<tr>
+  <td>HTTP 500</td>
+  <td>Revisar error_log en privado, PHP web, <code>.env</code>, PDO y <code>vendor/autoload.php</code>.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Git rechazó el push:</strong></p>
+<pre><code class="language-powershell">git fetch origin
+git log --oneline --left-right HEAD...origin/main
+git pull --rebase origin main
+git push
+</code></pre>
+<p>Si hay conflicto, resuelve los archivos, usa <code>git add</code> y <code>git rebase --continue</code>; para cancelar el rebase, <code>git rebase --abort</code>. No ejecutes <code>git push</code> hasta que termine el rebase.</p>
+<p><strong>Imagen estática:</strong> guarda la imagen en <code>public/img/amigos.png</code>, versiona esa ruta y referencia <code>/img/amigos.png</code> desde PHP. <code>public/assets/</code> se ignora y Vite lo limpia al compilar. Conserva las fuentes en <code>resources/img/</code> si luego quieres optimizarlas.</p>
+<pre><code class="language-powershell">git fetch origin
+git ls-tree -r --name-only origin/main -- public/img/
+</code></pre>
+<p><strong>Caché de estilos:</strong> en el piloto se comprobó que una URL nueva aplicaba CSS actualizado. Para <code>resources/views/layouts/main.php</code>, en la rama de recursos compilados:</p>
+<pre><code class="language-php">&lt;link rel=&quot;stylesheet&quot; href=&quot;/assets/css/app.css?v=&lt;?= filemtime(dirname(__DIR__, 3) . '/public/assets/css/app.css') ?&gt;&quot;&gt;
+&lt;script type=&quot;module&quot; src=&quot;/assets/js/app.js?v=&lt;?= filemtime(dirname(__DIR__, 3) . '/public/assets/js/app.js') ?&gt;&quot;&gt;&lt;/script&gt;
+</code></pre>
+<p>Esta técnica presupone que los archivos existen y que la caché distingue query strings. No uses <code>Date.now()</code> permanentemente; inutiliza el beneficio de la caché. A largo plazo usa hashes de contenido y manifest de Vite. Verifica con F12 → Network → app.css, la respuesta CSS y los estilos calculados del elemento.</p>
+</section>
+<section class="chapter" id="cap-13"><div class="chapter-heading"><span class="chapter-number">13</span><h2>Automatización y recuperación</h2></div><p>El piloto funciona con <code>workflow_dispatch</code>: el push actualiza GitHub y el workflow manual actualiza HostGator. No habilites <code>push</code> automático hasta validar el sitio, proteger la rama y probar restauración. Cuando estés listo, conserva la simulación manual y adapta <strong>todas</strong> las condiciones dependientes del input para distinguir eventos; no basta con añadir <code>push</code> al YAML.</p>
+<p>Ejemplo de disparador futuro (no aplicado en la plantilla entregada):</p>
+<pre><code class="language-yaml">on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        type: boolean
+        default: true
+        required: true
+</code></pre>
+<p>Define <code>DRY_RUN</code> explícitamente: <code>${{ github.event_name == 'workflow_dispatch' &amp;&amp; inputs.dry_run }}</code> y utiliza la misma lógica para decidir si ejecutar validaciones HTTPS. Protege <code>main</code>, revisa cambios y evita desplegar en paralelo.</p>
+<p>Si un despliegue falla tras transferir archivos, puede haber cambios parciales. Revisa el log antes de repetir; restaura el respaldo privado o revierte el commit problemático con <code>git revert</code> y publica un nuevo commit. Esto no elimina por sí solo archivos sobrantes ni revierte la base de datos. No borres la carpeta de producción completa ni uses <code>rsync --delete</code> sin un plan. Pendientes de TemplateWeb: rollback probado, releases atómicos, SHA de acciones, optimización WebP con Sharp y manifest de Vite.</p>
+</section>
+<section class="chapter" id="cap-14"><div class="chapter-heading"><span class="chapter-number">14</span><h2>Publicar este manual en GitHub Pages</h2></div><p>Este repositorio es <strong>solo documentación estática</strong> (HTML, CSS, JS, SVG y ejemplos). No necesita PHP, Vite, Composer, MySQL ni Secrets. Los archivos YAML están en <code>templates/</code> y son inactivos en Pages.</p>
+<ol>
+<li>Descomprime el ZIP. Crea un repositorio independiente, por ejemplo <code>kryptodevstudio-docs</code>. En GitHub Free, Pages requiere un repositorio público; no conviertas en público el proyecto PHP. Aunque el plan permita Pages desde repositorios privados, el sitio generalmente sigue siendo público.</li>
+<li>Abre la carpeta descomprimida (la que contiene <code>index.html</code>) en VS Code. Inicializa Git y publica el contenido:</li>
+</ol>
+<pre><code class="language-powershell">git init -b main
+git add .
+git status
+git commit -m &quot;docs: publicar manual de despliegue&quot;
+git remote add origin https://github.com/TU_USUARIO/kryptodevstudio-docs.git
+git push -u origin main
+</code></pre>
+<ol start="3">
+<li>En GitHub → Settings → Pages → Build and deployment, elige <strong>Deploy from a branch</strong>, <code>main</code>, <code>/(root)</code> y Save.</li>
+<li>Cuando Pages indique que se publicó, abre la URL que proporciona: <code>https://TU_USUARIO.github.io/kryptodevstudio-docs/</code>.</li>
+<li>Para actualizar la documentación, modifica <code>README.md</code> e <code>index.html</code> de forma consistente (o regenera el HTML con el script opcional incluido), realiza commit y push. GitHub Pages actualizará este sitio independientemente de HostGator.</li>
+</ol>
+<p>Para vista local del manual, abre <code>index.html</code> directamente o ejecuta <code>python -m http.server 8080</code> desde su carpeta y visita http://localhost:8080. El buscador, botones de copia y tema funcionan sin librerías remotas. Para regenerar desde Markdown: instala <code>mistune</code> en un entorno Python y ejecuta <code>python build_docs.py</code> (opcional; el HTML ya está incluido).</p>
+</section>
+<section class="chapter" id="cap-15"><div class="chapter-heading"><span class="chapter-number">15</span><h2>Referencias y alcance</h2></div><ul>
+<li><a href="https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site">GitHub Pages: fuente de publicación</a></li>
+<li><a href="https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-github-pages-site">GitHub Pages: crear un sitio</a></li>
+<li><a href="https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs">GitHub Actions: reejecutar workflows</a></li>
+<li><a href="https://docs.github.com/en/actions/security-for-github-actions/security-guides/using-secrets-in-github-actions">GitHub Actions: uso de Secrets</a></li>
+<li><a href="https://soporte.hostgator.mx/hc/es-419/articles/28440994540947-C%C3%B3mo-habilitar-el-acceso-SSH-en-el-plan-de-hosting">HostGator: habilitar SSH</a></li>
+<li><a href="https://soporte.hostgator.mx/hc/es-419/articles/28443752291091-C%C3%B3mo-acceder-al-SSH">HostGator: conexión SSH</a></li>
+<li><a href="https://soporte.hostgator.mx/hc/es-419/articles/28443808000915-C%C3%B3mo-generar-claves-de-acceso-SSH-en-cPanel">HostGator: claves SSH</a></li>
+<li><a href="https://git-scm.com/docs/gitattributes">Git: gitattributes</a> · <a href="https://vite.dev/guide/assets">Vite: static assets</a> · <a href="https://download.samba.org/pub/rsync/rsync.1">rsync: manual</a></li>
+</ul>
+<p>Base del manual: README de TemplateWeb, código original de Invitación Jalisco, <code>deploy.yml</code>, <code>deploy(2).yml</code> y las comprobaciones compartidas durante el piloto. Los ejemplos de workflows fueron adaptados y anonimizados; no se han ejecutado contra un servidor desde este paquete. Las funciones de cPanel y las versiones disponibles pueden cambiar. Este manual no sustituye una auditoría ni un respaldo probado.</p>
+</section>
+<footer><p>KryptoDevStudio · Manual de despliegue v1.0</p><a href="#inicio">Volver al inicio ↑</a></footer>
+</main></div><div id="toast" role="status" aria-live="polite"></div>
+</body></html>

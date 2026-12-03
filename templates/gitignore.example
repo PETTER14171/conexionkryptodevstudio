@@ -1,0 +1,14 @@
+.env
+.env.*
+!.env.example
+/vendor/
+/node_modules/
+/public/assets/
+/public/uploads/*
+!/public/uploads/.gitkeep
+/storage/logs/*
+/storage/cache/*
+*.pem
+*.key
+*.sql.gz
+*.bak
